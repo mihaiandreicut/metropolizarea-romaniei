@@ -4159,3 +4159,265 @@ body.harta-izolata .legenda-harta {
         grid-template-columns: 1fr;
     }
 }
+
+/* ------------------------------------------------------------ plusvaloarea */
+.pn-sim-plus {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--margine));
+    background: var(--accent-fundal);
+    color: var(--accent-text);
+    font-weight: 650;
+}
+
+.pn-sim-plus .pn-sim-icon {
+    background: var(--accent);
+    color: #fff;
+}
+
+.pn-grafic-mare svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.pn-ref {
+    stroke: var(--serie-8);
+    stroke-width: 2;
+}
+
+.pn-ref.secundar {
+    stroke: var(--text-3);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 5;
+}
+
+.pn-ref-text {
+    fill: var(--serie-8);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pn-ref-text.secundar {
+    fill: var(--text-3);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pn-mustata {
+    stroke: var(--secv-3);
+    stroke-width: 2;
+}
+
+.pn-cumul-punct {
+    fill: var(--serie-1);
+    stroke: var(--panou);
+    stroke-width: 2.5;
+}
+
+.pn-an:hover .pn-cumul-punct {
+    r: 8;
+}
+
+.pn-grafic-mare .pn-linie {
+    stroke-width: 3;
+}
+
+.pn-linie-text {
+    fill: var(--accent-text);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.pn-linie-sigur {
+    fill: none;
+    stroke: var(--text-2);
+    stroke-width: 2;
+    stroke-dasharray: 6 5;
+}
+
+.pn-linie-sigur-text {
+    fill: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pn-marcaj {
+    stroke: var(--serie-8);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 4;
+}
+
+.pn-marcaj-punct {
+    fill: var(--panou);
+    stroke: var(--serie-8);
+    stroke-width: 3;
+}
+
+.pn-marcaj-text {
+    fill: var(--text);
+    font-size: 15px;
+    font-weight: 750;
+    paint-order: stroke;
+    stroke: var(--panou);
+    stroke-width: 5;
+    stroke-linejoin: round;
+}
+
+/* bare orizontale mari, cu numele deasupra pe ecrane înguste */
+.pn-bare-mari {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.pn-bare-mari li {
+    display: grid;
+    grid-template-columns: minmax(120px, 30%) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pn-bare-mari .pn-m-bara {
+    height: 14px;
+    border-radius: 7px;
+}
+
+.pn-bare-mari .pn-m-bara span {
+    border-radius: 7px;
+}
+
+.pn-bm-nume {
+    color: var(--text-2);
+}
+
+.pn-m-propus .pn-bm-nume {
+    color: var(--text);
+    font-weight: 650;
+}
+
+.pn-bm-valoare {
+    color: var(--text-2);
+    white-space: nowrap;
+}
+
+.pn-bm-valoare b {
+    color: var(--text);
+}
+
+.pn-bm-exemple {
+    grid-column: 2 / -1;
+    margin-top: -4px;
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+/* cele cinci obiective */
+.pn-obiective {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.pn-obiectiv {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 16px 16px 18px;
+    background: var(--panou);
+    border: 1px solid var(--margine);
+    border-radius: 16px;
+    box-shadow: var(--umbra);
+}
+
+.pn-obiectiv-cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pn-obiectiv-numar {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.pn-obiectiv h4 {
+    margin: 0;
+    font-size: 15.5px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+}
+
+.pn-obiectiv dl {
+    margin: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.pn-obiectiv dt {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-3);
+}
+
+.pn-obiectiv dd {
+    margin: 1px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+}
+
+@media (max-width: 1100px) {
+    .pn-obiective {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .pn-bare-mari li {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .pn-bare-mari .pn-m-bara {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .pn-bm-exemple {
+        grid-column: 1 / -1;
+        margin-top: 0;
+    }
+}
+
+.pn-axa-titlu b {
+    font-weight: 800;
+}
+
+.pn-leg-baza { color: var(--serie-1); }
+.pn-leg-plaja { color: var(--secv-3); }
+.pn-leg-sigur { color: var(--text-2); }
+
+.pn-halou {
+    paint-order: stroke;
+    stroke: var(--panou);
+    stroke-width: 4;
+    stroke-linejoin: round;
+}
+
+@media (max-width: 760px) {
+    .pn-grafic-mare .pn-ref-text {
+        font-size: 12px;
+    }
+}

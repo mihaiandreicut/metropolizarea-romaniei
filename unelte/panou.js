@@ -120,6 +120,13 @@ const retele = {
     standarde: { apa: S.apa, canalizare: S.canalizare, curs: S.curs, sursa: S.sursa }
 };
 retele.total = retele.apa.cost + retele.canal.cost;
+// pe regiuni: cine nu are rețea, cât costă și în câți ani o plătește economia regiunii
+retele.peRegiuni = date.adr.map(a => {
+    const ale = date.uat.map((u, i) => i).filter(i => date.uat[i].adr === a.c);
+    const fa = suma(ale.filter(i => !areRetea(i, "apa"))), fc = suma(ale.filter(i => !areRetea(i, "canal")));
+    return { c: a.c, n: a.n === "București-Ilfov" ? "București–Ilfov" : a.n, populatie: suma(ale), faraApa: fa, faraCanal: fc,
+        cost: Math.round(fa * S.apa * S.curs + fc * S.canalizare * S.curs) };
+});
 
 // --- curba costului: aparatul pe locuitor, pe clase de mărime (doar execuțiile reale)
 const reale = Array.from(executie.entries()).filter(([, e]) => !e.estimat);
@@ -219,6 +226,23 @@ scenarii.unshift({ cod: "azi", nume: "Azi, fără comasare", unitati: date.uat.l
     sub3000: date.uat.filter(u => (u.pop || 0) < 3000).length, economie: 0,
     timp: rot(r.inainte.timpMediu, 2), sate30: r.sate.filter(s => s.tAcum > 30 && (s.p || 0) >= r.parametri.pSatMin).length });
 
+// --- plusvaloarea: instituțiile care urcă la regiune, grupurile LEADER, azi și în model
+const inst = json("date/institutii-judetene.json").institutii;
+const gal = json("date/gal-uat.json");
+const micro = (r.districte || []).flatMap(d => d.microregiuni || []);
+const plusvaloare = {
+    institutii: {
+        total: inst.length,
+        regionaleAzi: inst.filter(i => i.regionalAzi).length,
+        destinatii: ["regiune", "regiune și district", "district", "rămâne"].map(d => [d, inst.filter(i => i.destinatie === d).length])
+    },
+    gal: {
+        azi: Object.keys(gal.gal).length, uatAzi: Object.keys(gal.uat).length,
+        model: micro.length, inBanda: micro.filter(m => m.inBanda).length,
+        medianaLeader: micro.map(m => m.popLeader).sort((a, b) => a - b)[Math.floor(micro.length / 2)] || 0
+    }
+};
+
 // --- ipoteza biroului din sat: economia la primării pentru fiecare cotă, de la 0 la 50%
 const cote = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5].map(c => [c, Math.round(economiePrimarii(c))]);
 
@@ -247,6 +271,7 @@ const iesire = {
     regiuni: regiuni,
     variante: variante,
     scenarii: scenarii,
+    plusvaloare: plusvaloare,
     cote: cote
 };
 const cale = path.join(RADACINA, "date", "panou.json");

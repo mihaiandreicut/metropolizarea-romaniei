@@ -395,6 +395,222 @@
         ]);
     }
 
+    // ------------------------------------------------------------ plusvaloarea
+    // cifrele din afara proiectului, cu sursa lor (aceleași ca în analiza „Plusvaloarea reorganizării”)
+    const SURSE = {
+        leader: ["Cotidianul Agricol, 28 iunie 2026", "https://www.cotidianulagricol.ro/325-de-milioane-de-euro-fonduri-solicitate-prin-gal-pentru-investitii-in-comunitatile-locale/"],
+        coeziune: ["Comisia Europeană, 17 iulie 2025", "https://ec.europa.eu/regional_policy/whats-new/newsroom/17-07-2025-commission-proposes-more-flexible-and-performance-based-cohesion-policy-for-2028-2034_en"],
+        rural: ["Rețeaua PAC a UE, 28 mai 2026", "https://eu-cap-network.ec.europa.eu/news/future-leaderclld-what-we-know-so-far_en"],
+        romania: ["AGERPRES, 21 noiembrie 2025", "https://agerpres.ro/english/2025/11/21/romania-has-allocation-of-60-bn-euros---decisive-amount-for-our-future-after-2028-investment-ministe--1505148"],
+        negocieri: ["Agence Europe, 25 noiembrie 2026", "https://agenceurope.eu/en/bulletin/article/13990/3/mff-2028-2034-eu27-likely-to-remain-far-from-agreement-despite-extremely-tight-timetable"],
+        guvern: ["Aktual24, 16 noiembrie 2026", "https://www.aktual24.ro/reformele-lui-neacsu-si-grindeanu-care-deconcentrate-ar-putea-fi-desfiintate-guvernul-vrea-sa-isi-angajeze-raspunderea-pana-la-1-martie-2027/"]
+    };
+    const sursa = k => `<a href="${SURSE[k][1]}" target="_blank" rel="noopener">${esc(SURSE[k][0])}</a>`;
+    const EURO = 5.1;   // lei pentru un euro, ca în standardele de cost (js/adp-infrastructura.js)
+
+    function plusKpi() {
+        const P = D.plusvaloare, b = D.bani;
+        const tile = (eticheta, valoare, nota, clasa) => `<article class="pn-kpi-tile ${clasa || ""}">
+            <span class="pn-kpi-eticheta">${eticheta}</span><div class="pn-kpi-valori"><strong>${valoare}</strong></div><p>${nota}</p></article>`;
+        const regionale = P.institutii.destinatii.filter(([d]) => d.startsWith("regiune")).reduce((a, [, n]) => a + n, 0);
+        $("#pn-plus-kpi").innerHTML = [
+            tile("Instituții care urcă la regiune", `${NF.format(regionale)}<small> din ${NF.format(P.institutii.total)}</small>`,
+                `cu ghișeul la district; azi, doar ${NF.format(P.institutii.regionaleAzi)} au și o rețea regională`),
+            tile("Grupuri LEADER", `${NF.format(P.gal.azi)} → ${NF.format(P.gal.model)}`,
+                `${NF.format(P.gal.uatAzi)} de UAT-uri acoperite azi; în model, toate cele ${NF.format(D.national.uat[0])}`),
+            tile("Propuși României, 2028–2034", "60<small> mld. euro</small>",
+                `planul național și regional de parteneriat, propunerea Comisiei (${sursa("romania")})`, "pn-kpi-accent"),
+            tile("Economia, în euro", `${NF1.format(b.total / EURO / 1e9)}<small> mld. euro pe an</small>`,
+                "pentru cofinanțare și pentru întreținerea rețelelor noi")
+        ].join("");
+    }
+
+    /** Graficul mare: economia adunată an de an, față de costul rețelelor care lipsesc. Se desenează la lățimea reală. */
+    function plusCumul() {
+        const cont = $("#pn-plus-cumul");
+        const b = D.bani, cost = D.retele.total, apa = D.retele.apa.cost;
+        const ani = [2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036];
+        const sigur = b.primarii + b.cj;
+        const L = Math.max(320, Math.min(1200, Math.round(cont.clientWidth || 1200)));
+        const ingust = L < 700;
+        const H = ingust ? 340 : 440, st = ingust ? 34 : 56, dr = ingust ? 20 : 210, sus = ingust ? 34 : 24, jos = 40;
+        const maxY = Math.ceil(b.plaja[1] * ani.length / 1e10) * 1e10;
+        const x = k => st + (L - st - dr) * k / (ani.length - 1), y = v => sus + (H - sus - jos) * (1 - v / maxY);
+        const grila = [];
+        for (let v = 0; v <= maxY; v += (ingust ? 2e10 : 1e10)) grila.push(`<line class="pn-grila-linie" x1="${st}" x2="${L - dr}" y1="${y(v)}" y2="${y(v)}"/>
+            <text class="pn-axa-text" x="${st - 8}" y="${y(v) + 4}" text-anchor="end">${NF.format(v / 1e9)}</text>`);
+        ani.forEach((a, k) => { if (!ingust || k % 2 === 0) grila.push(`<text class="pn-axa-text" x="${x(k)}" y="${H - jos + 20}" text-anchor="${ingust && k === ani.length - 1 ? "end" : "middle"}">${a}</text>`); });
+        // pe ecran îngust, etichetele stau deasupra liniilor, la stânga; pe lat, în dreapta graficului
+        const ref = (v, text, clasa) => `<line class="pn-ref ${clasa || ""}" x1="${st}" x2="${L - dr}" y1="${y(v)}" y2="${y(v)}"/>` + (ingust
+            ? `<text class="pn-ref-text pn-halou ${clasa || ""}" x="${clasa ? L - dr : st + 4}" y="${y(v) - 7}" text-anchor="${clasa ? "end" : "start"}">${text.replace("|", " ").replace(" lei:", ":")}</text>`
+            : `<text class="pn-ref-text ${clasa || ""}" x="${L - dr + 10}" y="${y(v) + 4}">${text.split("|").map((s, k) => `<tspan x="${L - dr + 10}" dy="${k ? 16 : 0}">${s}</tspan>`).join("")}</text>`);
+        const puncte = ani.map((a, k) => {
+            const n = k + 1;
+            return `<g class="pn-an" data-tip="<b>Până la sfârșitul lui ${a}</b> (${n} ${n === 1 ? "an" : "ani"})<br>calculul de bază: ${mld(b.total * n)}<br>plaja ipotezelor: ${NF1.format(b.plaja[0] * n / 1e9)}–${NF1.format(b.plaja[1] * n / 1e9)} mld. lei<br>doar primăriile și consiliile județene: ${mld(sigur * n)}">
+                <line class="pn-mustata" x1="${x(k)}" x2="${x(k)}" y1="${y(b.plaja[0] * n)}" y2="${y(b.plaja[1] * n)}"/>
+                <line class="pn-mustata" x1="${x(k) - 5}" x2="${x(k) + 5}" y1="${y(b.plaja[0] * n)}" y2="${y(b.plaja[0] * n)}"/>
+                <line class="pn-mustata" x1="${x(k) - 5}" x2="${x(k) + 5}" y1="${y(b.plaja[1] * n)}" y2="${y(b.plaja[1] * n)}"/>
+                <circle class="pn-cumul-punct" cx="${x(k)}" cy="${y(b.total * n)}" r="${ingust ? 5 : 6}"/>
+                <rect x="${x(k) - (L - st - dr) / 16}" y="${sus}" width="${(L - st - dr) / 8}" height="${H - sus - jos}" fill="transparent"/></g>`;
+        }).join("");
+        // unde ajunge economia la costul rețelelor: anul (fracționar) de la începutul lui 2028
+        const kCost = cost / b.total - 1;
+        const anCost = Math.floor(2028 + cost / b.total - 1e-9);
+        const marcaj = kCost <= ani.length - 1 ? `<line class="pn-marcaj" x1="${x(kCost)}" x2="${x(kCost)}" y1="${y(cost)}" y2="${y(0)}"/>
+            <circle class="pn-marcaj-punct" cx="${x(kCost)}" cy="${y(cost)}" r="${ingust ? 7 : 9}"/>
+            <text class="pn-marcaj-text" x="${x(kCost) - 12}" y="${y(cost) - (ingust ? 26 : 16)}" text-anchor="end">${ingust ? `în ${anCost}` : `în ${anCost}, rețelele sunt plătite`}</text>` : "";
+        const eticheteLinii = ingust ? "" : `
+                <text class="pn-linie-sigur-text" x="${x(ani.length - 1) + 10}" y="${y(sigur * ani.length) + 4}">doar primării și CJ</text>
+                <text class="pn-linie-text" x="${x(ani.length - 1) + 10}" y="${y(b.total * ani.length) + 4}">calculul de bază</text>`;
+        cont.innerHTML = `
+            <svg viewBox="0 0 ${L} ${H}" width="${L}" height="${H}" role="img" aria-label="Economia reorganizării adunată an de an ajunge la ${mld(cost)}, costul apei și canalizării pentru toți, în ${anCost}">
+                ${grila.join("")}
+                ${ref(cost, `${NF.format(Math.round(cost / 1e9))} mld. lei:|apă și canalizare pentru toți`)}
+                ${ref(apa, `${NF1.format(apa / 1e9)} mld. lei: doar apa`, "secundar")}
+                <polyline class="pn-linie-sigur" points="${ani.map((a, k) => `${x(k)},${y(sigur * (k + 1))}`).join(" ")}"/>
+                <polyline class="pn-linie" points="${ani.map((a, k) => `${x(k)},${y(b.total * (k + 1))}`).join(" ")}"/>
+                ${eticheteLinii}${puncte}${marcaj}
+            </svg>
+            <p class="pn-axa-titlu">miliarde de lei, adunați de la 1 ianuarie 2028 · <b class="pn-leg-baza">●</b> calculul de bază, ${mld(b.total)} pe an ·
+                <b class="pn-leg-plaja">│</b> plaja ipotezelor · <b class="pn-leg-sigur">┅</b> doar primăriile și consiliile județene</p>
+            <p class="pn-nota">În calculul de bază, economia ajunge la costul rețelelor (${mld(cost)}, la standardele „Anghel Saligny”) în ${anCost}. Doar cu partea
+                cea mai sigură, primăriile și consiliile județene, ar ajunge în ${Math.floor(2028 + cost / sigur)}. Fondurile europene pot scurta drumul:
+                apa singură costă ${NF1.format(apa / 1e9)} miliarde, mai puțin decât economia unui an.</p>`;
+        legaTooltip(cont);
+        // se redesenează când se schimbă lățimea (telefon întors, fereastră redimensionată)
+        if (!cont._observat && window.ResizeObserver) {
+            cont._observat = true;
+            let latime = L, t = null;
+            new ResizeObserver(() => {
+                clearTimeout(t);
+                t = setTimeout(() => {
+                    const l = Math.max(320, Math.min(1200, Math.round(cont.clientWidth)));
+                    if (Math.abs(l - latime) > 8) { latime = l; plusCumul(); }
+                }, 120);
+            }).observe(cont);
+        }
+    }
+
+    function plusRegiuni() {
+        const R = D.retele.peRegiuni.map(r => {
+            const eco = (D.regiuni.find(x => x.c === r.c) || {}).economie || 0;
+            return Object.assign({ ani: eco ? r.cost / eco : null, eco: eco }, r);
+        }).sort((a, b) => b.faraCanal - a.faraCanal);
+        const max = Math.max(...R.map(r => r.faraCanal));
+        const prioritare = new Set(R.slice(0, 3).map(r => r.c));
+        $("#pn-plus-regiuni").innerHTML = `<ul class="pn-bare-mari">${R.map(r => `
+            <li class="${prioritare.has(r.c) ? "pn-m-propus" : ""}" data-tip="<b>${esc(r.n)}</b><br>${NF.format(r.faraCanal)} fără canalizare, ${NF.format(r.faraApa)} fără apă<br>lucrările: ${mld(r.cost)} · economia regiunii: ${mld(r.eco)} pe an">
+                <span class="pn-bm-nume">${esc(r.n)}</span>
+                <span class="pn-m-bara"><span style="width:${(100 * r.faraCanal / max).toFixed(1)}%"></span></span>
+                <span class="pn-bm-valoare"><b>${NF.format(Math.round(r.faraCanal / 1000))} mii</b> · ${NF.format(Math.round(100 * r.faraCanal / r.populatie))}%${r.ani ? ` · ${NF.format(Math.round(r.ani))} ani` : ""}</span>
+            </li>`).join("")}</ul>
+            <p class="pn-nota">Primele trei regiuni au ${NF1.format(R.slice(0, 3).reduce((a, r) => a + r.faraCanal, 0) / 1e6)} milioane de oameni fără canalizare,
+                ${NF.format(Math.round(100 * R.slice(0, 3).reduce((a, r) => a + r.faraCanal, 0) / D.retele.canal.locuitori))}% din golul țării. „Ani” = în câți ani
+                ar plăti apa și canalizarea economia regiunii, singură; banii pentru regiunile mai puțin dezvoltate o pot face mai repede.</p>`;
+        legaTooltip($("#pn-plus-regiuni"));
+    }
+
+    function plusUe() {
+        const rand = (cere, aduce) => `<tr><th scope="row">${cere}</th><td>${aduce}</td></tr>`;
+        $("#pn-plus-ue").innerHTML = `<div class="tabel-derulant"><table class="pn-tabel pn-tabel-structura">
+            <thead><tr><th scope="col">Ce cere planul 2028–2034</th><th scope="col">Ce aduce reorganizarea</th></tr></thead>
+            <tbody>
+                ${rand("Reforme cu ținte, plătite pe rezultate", "Reorganizarea poate fi chiar capitolul de reforme al planului, cu ținte măsurabile")}
+                ${rand("Parteneriat cu regiunile", `${NF.format(D.national.regiuni)} regiuni cu consiliu ales, care pot gestiona partea regională`)}
+                ${rand("Cel puțin 10% pentru zonele rurale", `${NF.format(D.national.districte)} de districte și ${NF.format(D.plusvaloare.gal.model)} de microregiuni, pe toată țara`)}
+                ${rand("Cofinanțare, după nivelul de dezvoltare", `Economia: circa ${NF1.format(D.bani.total / EURO / 1e9)} miliarde de euro pe an`)}
+                ${rand("Capacitate de a face proiecte", "Comune de 3.000–10.000 de locuitori, cu specialiști, și un birou de proiecte în fiecare district")}
+            </tbody></table></div>
+            <p class="pn-nota">Un singur plan pe țară, cu circa 865 de miliarde de euro în total și minimum 218 miliarde pentru regiunile mai puțin dezvoltate (${sursa("coeziune")}).
+                LEADER rămâne obligatoriu, dar fără sumă minimă la nivel UE (${sursa("rural")}). Bugetul nu e încă decis: propunerea de compromis din noiembrie
+                taie 180 de miliarde de euro (${sursa("negocieri")}).</p>`;
+    }
+
+    function plusObiective() {
+        const N = D.national, R = D.retele, b = D.bani, P = D.plusvaloare;
+        const sud = D.retele.peRegiuni.slice().sort((a, c) => c.faraCanal - a.faraCanal).slice(0, 3);
+        const cap = N.capitala || { populatie: 0, preluate: 0 };
+        const OB = [
+            { nivel: "țară", titlu: "Apă și canalizare în toate localitățile",
+                azi: `${NF1.format(R.apa.locuitori / 1e6)} mil. fără apă, ${NF1.format(R.canal.locuitori / 1e6)} mil. fără canalizare`,
+                tinta: "nicio comună și niciun oraș fără rețea, în 2034",
+                bani: `${NF.format(Math.round(R.total / 1e9))} mld. lei; economia din 2028–2034 (${mld(b.total * 7)}) acoperă ${NF.format(Math.round(100 * b.total * 7 / R.total))}%` },
+            { nivel: "țară", titlu: "Un ghișeu al statului la cel mult 30 de minute",
+                azi: "documentele, ANAF, pensiile și șomajul, de regulă la reședința de județ",
+                tinta: `un ghișeu unic în fiecare dintre cele ${NF.format(N.districte)} de districte, actele curente online`,
+                bani: "reorganizarea serviciilor deconcentrate, în sediile care se eliberează" },
+            { nivel: "țară", titlu: "LEADER pe toată țara, cu banii cheltuiți la timp",
+                azi: `${NF.format(P.gal.azi)} de GAL-uri; 604 contracte din 3.329 de proiecte selectate (iunie 2026)`,
+                tinta: `${NF.format(P.gal.model)} de microregiuni, toate UAT-urile, alocația contractată la timp`,
+                bani: "ținta rurală de cel puțin 10% din plan, cu dezvoltare locală pe mai multe fonduri" },
+            { nivel: "zonal", titlu: `${sud.map(r => r.n).join(", ")}: golul de canalizare`,
+                azi: `${NF1.format(sud.reduce((a, r) => a + r.faraCanal, 0) / 1e6)} mil. de oameni fără canalizare, ${NF.format(Math.round(100 * sud.reduce((a, r) => a + r.faraCanal, 0) / R.canal.locuitori))}% din golul țării`,
+                tinta: "același nivel de racordare ca restul țării, în 2034",
+                bani: `${NF.format(Math.round(sud.reduce((a, r) => a + r.cost, 0) / 1e9))} mld. lei, din banii regiunilor mai puțin dezvoltate și din economie` },
+            { nivel: "zonal", titlu: "Metropola București–Ilfov: un singur plan",
+                azi: "41 de UAT-uri, fiecare cu planul urbanistic și transportul ei",
+                tinta: `Capitala preia cele ${NF.format(cap.preluate)} UAT-uri lipite de ea (${NF1.format(cap.populatie / 1e6)} mil. de locuitori împreună); transport și urbanism comune`,
+                bani: "partea urbană a planului și veniturile Capitalei; economia din primăriile preluate rămâne în zonă" }
+        ];
+        $("#pn-plus-obiective").innerHTML = OB.map((o, k) => `<article class="pn-obiectiv">
+                <div class="pn-obiectiv-cap"><span class="pn-obiectiv-numar">${k + 1}</span><span class="pn-eticheta ${o.nivel === "zonal" ? "ipoteza" : "sigur"}">${o.nivel}</span></div>
+                <h4>${esc(o.titlu)}</h4>
+                <dl>
+                    <div><dt>Azi</dt><dd>${o.azi}</dd></div>
+                    <div><dt>Ținta</dt><dd>${o.tinta}</dd></div>
+                    <div><dt>Banii</dt><dd>${o.bani}</dd></div>
+                </dl>
+            </article>`).join("");
+    }
+
+    function plusInstitutii() {
+        const P = D.plusvaloare.institutii;
+        const NUME = { "regiune": "La regiune", "regiune și district": "La regiune, cu ghișeu în district", "district": "La district", "rămâne": "Rămân cum sunt" };
+        const EX = { "regiune": "prefectura, ITM, Garda de Mediu, protecția consumatorilor, AFIR",
+            "regiune și district": "ANAF, casa de pensii, casa de sănătate, AJOFM, ISU, APIA, DSVSA",
+            "district": "evidența persoanelor, pașapoartele, permisele",
+            "rămâne": "tribunalul, gospodărirea apelor" };
+        $("#pn-plus-institutii").innerHTML = `<ul class="pn-bare-mari">${P.destinatii.map(([d, n]) => `
+            <li class="${d.startsWith("regiune") ? "pn-m-propus" : ""}">
+                <span class="pn-bm-nume">${NUME[d] || d}</span>
+                <span class="pn-m-bara"><span style="width:${(100 * n / P.total).toFixed(1)}%"></span></span>
+                <span class="pn-bm-valoare"><b>${NF.format(n)}</b></span>
+                <small class="pn-bm-exemple">${esc(EX[d] || "")}</small>
+            </li>`).join("")}</ul>
+            <p class="pn-nota">Guvernul pregătește, până la 1 martie 2027, un centru bugetar județean unic și reunirea la regiune a unor structuri județene
+                (${sursa("guvern")}). Modelul merge mai departe: conducerea și munca de birou la regiune, ghișeul la district.
+                Economia: o cincime din personalul statului (${mld(D.bani.stat)} pe an) și jumătate din aparatul consiliilor județene (${mld(D.bani.cj)}).</p>`;
+    }
+
+    function plusGal() {
+        const G = D.plusvaloare.gal;
+        const rand = (a, b, c) => `<tr><th scope="row">${a}</th><td class="num">${b}</td><td class="num"><b>${c}</b></td></tr>`;
+        $("#pn-plus-gal").innerHTML = `<div class="tabel-derulant"><table class="pn-tabel">
+            <thead><tr><th scope="col"></th><th scope="col" class="num">Azi</th><th scope="col" class="num">În model</th></tr></thead>
+            <tbody>
+                ${rand("Grupuri", NF.format(G.azi), NF.format(G.model))}
+                ${rand("UAT-uri acoperite", `${NF.format(G.uatAzi)} din ${NF.format(D.national.uat[0])}`, "toate")}
+                ${rand("În pragurile de populație LEADER", "—", `${NF.format(G.inBanda)} din ${NF.format(G.model)}`)}
+                ${rand("Legătura cu administrația", "niciuna", "fiecare într-un district")}
+                ${rand("Locuitori eligibili, mediana", "—", NF.format(G.medianaLeader))}
+            </tbody></table></div>
+            <p class="pn-nota">LEADER are în 2023–2027 500 de milioane de euro din fondul de dezvoltare rurală și 160,7 milioane din Fondul Social European Plus,
+                circa 2,7 milioane pe GAL; în iunie 2026, din 3.329 de proiecte selectate, 604 aveau contract (${sursa("leader")}). În model, biroul de proiecte
+                al districtului face partea tehnică pentru toate grupurile lui, iar selecția rămâne la fiecare GAL.</p>`;
+    }
+
+    function plusvaloare() {
+        if (!D.plusvaloare || !D.retele.peRegiuni) return;
+        plusKpi();
+        plusCumul();
+        plusRegiuni();
+        plusUe();
+        plusObiective();
+        plusInstitutii();
+        plusGal();
+        $("#pn-plus-surse").innerHTML = `Cifrele din afara proiectului: ${Object.keys(SURSE).map(sursa).join(" · ")}. Restul vin din calculul proiectului (date publice, regulile v2).`;
+    }
+
     // ------------------------------------------------------------ tabelul județelor
     const COLOANE = [
         { cheie: "n", titlu: "Județul", val: j => j.n },
@@ -465,6 +681,7 @@
         graficCurba();
         structura();
         regiuni();
+        plusvaloare();
         simulari();
         comparatieComasare();
         graficCota();
