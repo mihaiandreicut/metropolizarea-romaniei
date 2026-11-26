@@ -6,8 +6,11 @@
      * regiunile: azi (41 de județe și București), cele 8 de dezvoltare,
        curțile de apel cu Metropola, 12 regiuni calculate;
      * comasarea: toată țara (1.441 de unități), un județ (Brașov), Capitala
-       cu UAT-urile pe care le preia.
-   Imaginile se randează cu Playwright (Chromium), deci scriptul îl cere instalat.
+       cu UAT-urile pe care le preia;
+     * fiecare județ (img/judete/<cod auto>.svg), pentru zona „Județele, pe
+       regiuni”: unitățile propuse, cu granițele districtelor îngroșate.
+   Imaginile din img/panou/ se randează cu Playwright (Chromium), deci scriptul îl
+   cere instalat; hărțile județelor se scriu direct ca SVG.
 
    Rulare:  node unelte/harti-panou.js     (din rădăcina proiectului)
    ========================================================================== */
@@ -34,7 +37,7 @@ const fin = json("date/finante-uat.json"), dotari = json("date/dotari-uat.json")
 const inst = json("date/regiuni-institutii.json");
 const ex = new Map();
 date.uat.forEach((u, i) => { if (fin.executieUat[u.s]) ex.set(i, fin.executieUat[u.s]); });
-const r = A.calculeazaNational(date, vecini, exemple, { executie: ex, dotari,
+const r = A.calculeazaNational(date, vecini, exemple, { districte: true, executie: ex, dotari,
     corectii: A.alegeriCuCircumscriptii(jud, alegeri.corectii || []), comasari: alegeri.comasari || [], transferuri: alegeri.transferuri || [] });
 const grup = i => r.grup.has(i) ? r.grup.get(i) : i;
 
@@ -54,7 +57,7 @@ function culori(indecsi, cheie) {
  * O hartă SVG: `indecsi` — UAT-urile desenate (restul nu apar), `culoare(i)` — umplerea,
  * `cheie(i)` — granițele groase (între grupuri), `cheieFina(i)` — granițele subțiri.
  */
-function harta({ indecsi, culoare, cheie, cheieFina, L, H, eticheta, grosime }) {
+function harta({ indecsi, culoare, cheie, cheieFina, cheieContur, L, H, eticheta, grosime, compact }) {
     const set = new Set(indecsi);
     let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
     indecsi.forEach(i => T.inele(topo, date.uat[i]).forEach(inel => inel.forEach(([la, lo]) => {
@@ -66,7 +69,18 @@ function harta({ indecsi, culoare, cheie, cheieFina, L, H, eticheta, grosime }) 
     const ox = (L - (lo1 - lo0) * k * scara) / 2, oy = (H - (la1 - la0) * scara) / 2;
     const p = ([la, lo]) => [ox + (lo - lo0) * k * scara, oy + (la1 - la) * scara];
     const rot = v => Math.round(v * 10) / 10;
-    const cale = pts => {
+    // compact: coordonate întregi, relative (hărțile mici ale județelor, servite ca fișiere SVG)
+    const cale = compact ? pts => {
+        let s = "", px = null, py = null;
+        pts.forEach(pt => {
+            const [x, y] = p(pt).map(Math.round);
+            if (px === null) s += "M" + x + " " + y;
+            else if (x !== px || y !== py) s += "l" + (x - px) + " " + (y - py);
+            else return;
+            px = x; py = y;
+        });
+        return s.replace(/ -/g, "-");
+    } : pts => {
         let s = "", ult = "";
         pts.forEach((pt, j) => { const [x, y] = p(pt); const c = rot(x) + " " + rot(y); if (c === ult) return; s += (j ? "L" : "M") + c; ult = c; });
         return s;
@@ -79,17 +93,19 @@ function harta({ indecsi, culoare, cheie, cheieFina, L, H, eticheta, grosime }) 
     });
     let svg = "";
     peCuloare.forEach((d, c) => { svg += `<path d="${d.join("")}" fill="${c}" stroke="${c}" stroke-width="0.4" stroke-linejoin="round"/>`; });
-    const groase = [], fine = [], exterior = [];
+    const groase = [], fine = [], exterior = [], contur = [];
     topo.folosire.forEach((f, a) => {
         if (!f) return;
         const inauntru = f.filter(i => set.has(i));
         if (!inauntru.length) return;
         if (inauntru.length === 1) { exterior.push(cale(topo.arce[a])); return; }
-        if (cheie(f[0]) !== cheie(f[1])) groase.push(cale(topo.arce[a]));
+        if (cheieContur && cheieContur(f[0]) !== cheieContur(f[1])) contur.push(cale(topo.arce[a]));
+        else if (cheie(f[0]) !== cheie(f[1])) groase.push(cale(topo.arce[a]));
         else if (cheieFina && cheieFina(f[0]) !== cheieFina(f[1])) fine.push(cale(topo.arce[a]));
     });
     svg += `<path d="${fine.join("")}" fill="none" stroke="${FUNDAL}" stroke-width="0.5" stroke-opacity="0.8" stroke-linejoin="round"/>`;
     svg += `<path d="${groase.join("")}" fill="none" stroke="${FUNDAL}" stroke-width="${grosime || 1.6}" stroke-linejoin="round"/>`;
+    if (contur.length) svg += `<path d="${contur.join("")}" fill="none" stroke="${CONTUR}" stroke-width="1.8" stroke-linejoin="round"/>`;
     svg += `<path d="${exterior.join("")}" fill="none" stroke="${CONTUR}" stroke-width="1" stroke-linejoin="round"/>`;
     const text = (eticheta || []).map(e => {
         const [x, y] = p(e.e);
@@ -136,6 +152,31 @@ Object.entries(variante).forEach(([nume, v]) => {
     harti["capitala"] = harta({ indecsi: zona, L: 480, H: 340, cheie: grup, cheieFina: i => i,
         culoare: i => inCap.has(i) ? (i === cap.sediu ? "#1c5cab" : "#2a78d6") : ["#cde2fb", "#e8f1fc", "#dfeaf7", "#d3e2f5"][sloturi.get(grup(i)) % 4],
         eticheta: cap ? [{ e: date.uat[cap.sediu].e, text: `București + ${cap.membri.length - 1}`, marime: 16 }] : [] });
+}
+
+// --- fiecare județ: unitățile propuse, cu granițele districtelor (Ilfovul, cu Bucureștiul)
+{
+    const unitate = new Map();
+    r.grupuri.forEach(g => g.membri.forEach(i => unitate.set(i, g)));
+    const district = new Map();
+    (r.districte || []).forEach(d => d.unitati.forEach(u => district.set(u, d.sediu)));
+    const cheieDistrict = i => { const g = unitate.get(i); return g && g.capitala ? "capitala" : g ? district.get(g.sediu) : undefined; };
+    const dir = path.join(R, "img", "judete");
+    fs.mkdirSync(dir, { recursive: true });
+    let total = 0;
+    date.judete.filter(j => j.c !== 40).forEach(j => {
+        const ale = toate.filter(i => date.uat[i].j === j.c || (j.c === 23 && date.uat[i].j === 40));
+        if (!ale.length) return;
+        const sloturi = culori(ale, grup);
+        const cap = r.grupuri.find(g => g.capitala);
+        const svg = harta({ indecsi: ale, L: 480, H: 340, compact: true, cheie: grup, cheieFina: i => i, cheieContur: cheieDistrict,
+            culoare: i => PALETA[sloturi.get(grup(i))],
+            eticheta: j.c === 23 && cap ? [{ e: date.uat[cap.sediu].e, text: "Capitala", marime: 15 }] : [] });
+        const fisier = path.join(dir, j.auto.toLowerCase() + ".svg");
+        fs.writeFileSync(fisier, svg);
+        total += fs.statSync(fisier).size;
+    });
+    console.log(`scris img/judete/*.svg (${Math.round(total / 1024)} KB în total)`);
 }
 
 // --- randarea

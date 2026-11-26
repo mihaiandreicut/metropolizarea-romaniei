@@ -669,6 +669,130 @@
         legaTooltip($("#pn-judete"));
     }
 
+    // ------------------------------------------------------------ județele, pe regiuni
+    /** Cum aduc GAL-urile tot mai mulți bani: cinci pași, cu cifrele lor, și banii LEADER față de economia unui an. */
+    function galBani() {
+        const G = D.plusvaloare.gal, anEuro = D.bani.total / EURO;
+        const pasi = [
+            { titlu: "Toată țara, în GAL-uri", cifra: NF.format(G.uatAfara), unitate: "comune și orașe mici intră în LEADER",
+                text: `Azi, ${NF.format(G.popAfara)} de locuitori nu sunt în niciun GAL. Cu ei, LEADER ar ajunge la circa
+                    ${NF.format(Math.round(G.euroModel / 1e6))} de milioane de euro, la aceeași sumă pe locuitor ca azi (${NF.format(G.euroPeLoc)} de euro).` },
+            { titlu: "Un GAL, o microregiune, într-un district", cifra: `${NF.format(G.azi)} → ${NF.format(G.model)}`, unitate: "grupuri",
+                text: `${NF.format(G.traverseaza)} de GAL-uri trec azi granița unui district. Fiecare microregiune se strânge în jurul unui oraș, iar partea
+                    tehnică o face biroul de proiecte al districtului: funcționarea poate lua până la 25% din bani (regula UE), așa că ce nu se cheltuie pe birou merge în proiecte.` },
+            { titlu: "Mai multe fonduri, nu doar cel rural", cifra: "160,7", unitate: "mil. € din Fondul Social European, deja în 2023–2027",
+                text: "Planul unic 2028–2034 strânge toate fondurile într-un singur program: dezvoltarea locală poate lua bani și pentru școli, servicii sociale și ocupare, nu doar pentru agricultură." },
+            { titlu: "Proiecte gata, contracte la timp", cifra: "604 din 3.329", unitate: "proiecte selectate aveau contract în iunie 2026",
+                text: "În 2028–2034, banii se plătesc pe ținte atinse: contează proiectele gata de depus. Biroul districtului ține o listă de proiecte pregătite pentru fiecare microregiune." },
+            { titlu: "Cofinanțare și avans din economie", cifra: `${NF1.format(anEuro / G.leaderEuro)}×`, unitate: "un an de economie, față de tot LEADER-ul 2023–2027",
+                text: `Economia reorganizării, circa ${NF1.format(anEuro / 1e9)} miliarde de euro pe an, poate plăti partea proprie și avansul, ca proiectele mici să nu se oprească pe drum.` }
+        ];
+        $("#pn-gal-pasi").innerHTML = pasi.map((p, k) => `<li>
+                <span class="pn-pas-numar">${k + 1}</span>
+                <div><h4>${p.titlu}</h4><p class="pn-pas-cifra"><strong>${p.cifra}</strong> ${p.unitate}</p><p>${p.text}</p></div>
+            </li>`).join("");
+        const bare = [
+            ["LEADER 2023–2027, toată perioada", G.leaderEuro, "pn-m-azi", "500 mil. € din fondul rural și 160,7 mil. € din Fondul Social European, pentru 246 de GAL-uri"],
+            ["LEADER, cu toate comunele în GAL (estimat)", G.euroModel, "", `aceeași sumă pe locuitor eligibil (${NF.format(G.euroPeLoc)} €), pentru ${NF.format(G.model)} de microregiuni`],
+            ["Economia reorganizării, un singur an", anEuro, "pn-m-propus", `${mld(D.bani.total)} pe an, la ${NF1.format(EURO)} lei pentru un euro`]
+        ];
+        const max = Math.max(...bare.map(x => x[1]));
+        $("#pn-gal-grafic").innerHTML = `<ul class="pn-bare-mari pn-bare-stivuite">${bare.map(([n, v, c, tip]) => `
+                <li class="${c}" data-tip="<b>${esc(n)}</b><br>${esc(tip)}">
+                    <span class="pn-bm-nume">${esc(n)}</span>
+                    <span class="pn-m-bara"><span style="width:${(100 * v / max).toFixed(1)}%"></span></span>
+                    <span class="pn-bm-valoare"><b>${NF.format(Math.round(v / 1e6))}</b> mil. €</span>
+                </li>`).join("")}</ul>
+            <p class="pn-nota">Banii LEADER sunt pe toată perioada 2023–2027; economia, pe un singur an. Un an de economie face cât
+                ${NF1.format(anEuro / G.leaderEuro)} perioade LEADER (${sursa("leader")}).</p>`;
+        legaTooltip($("#pn-gal-grafic"));
+    }
+
+    let regiuneAleasa = "";
+    const legaturaRegiune = r => /București/.test(r.n) ? "harta.html#judet=23" : `harta.html#regiune=${r.c}`;
+
+    /** Ce au de făcut GAL-urile unui județ ca să aducă mai mulți bani, din cifrele lui. */
+    function deFacut(j) {
+        const g = j.gal, tot = j.economie[0] + j.economie[1] + j.economie[2];
+        const micro = n => cate(n, "microregiune", "microregiuni");
+        const de = [];
+        if (g.laCapitala) de.push(`${cate(g.laCapitala, "UAT din GAL-urile de azi trece", "UAT-uri din GAL-urile de azi trec")} la Capitală și ies din LEADER;
+            restul se strâng în ${micro(g.model)}`);
+        if (g.uatAfara) de.push(`${g.uatAfara === 1 ? "UAT-ul rămas" : `cele ${NF.format(g.uatAfara)} UAT-uri rămase`} pe dinafară
+            (${NF.format(g.popAfara)} loc.) intră într-un GAL`);
+        if (!g.laCapitala) de.push(g.traverseaza
+            ? `${NF.format(g.traverseaza)} din ${cate(g.azi, "GAL", "GAL-uri")} trec granița unui district: se refac în ${micro(g.model)}, fiecare în jurul unui oraș`
+            : `GAL-urile se potrivesc deja cu districtele: ${micro(g.model)}`);
+        if (g.inBanda < g.model) de.push(`${cate(g.model - g.inBanda, "microregiune e", "microregiuni sunt")} sub pragul LEADER: se unește cu vecina`);
+        de.push(`un an de economie face cât ${NF1.format(tot / EURO / g.euroAzi)}× LEADER-ul județului pe 2023–2027: ajunge pentru cofinanțare și avans`);
+        return de;
+    }
+
+    function cardJudet(j) {
+        const g = j.gal, ret = j.retele, tot = j.economie[0] + j.economie[1] + j.economie[2];
+        const href = `harta.html#judet=${j.c}`;
+        const cifre = [
+            ["UAT → unități", `${NF.format(j.uat)} → <b>${NF.format(j.unitati)}</b>`],
+            ["locuitori", NF.format(j.populatie)],
+            ["economie pe an", mil(tot)],
+            ["drum la primărie", `${NF1.format(j.timp[0])} → ${NF1.format(j.timp[1])} min`],
+            ["fără canalizare", `${NF.format(ret.faraCanal)} <small>${NF.format(Math.round(100 * ret.faraCanal / j.populatie))}%</small>`],
+            ["rețele plătite", ret.cost ? `în ${NF1.format(ret.cost / tot)} ani` : "—"],
+            ["GAL-uri", `${NF.format(g.azi)} → <b>${NF.format(g.model)}</b>`],
+            ["LEADER 2023–2027", `~${NF1.format(g.euroAzi / 1e6)} mil. €`]
+        ];
+        return `<article class="pn-sim-card pn-judet-card">
+            <a class="pn-judet-harta" href="${href}" tabindex="-1" aria-hidden="true">
+                <img src="img/judete/${j.auto.toLowerCase()}.svg" width="480" height="340" loading="lazy" alt="">
+            </a>
+            <div class="pn-sim-corp">
+                <span class="pn-eticheta neutru">${cate(j.districte, "district", "districte")}</span>
+                <h4><a href="${href}">${esc(j.n)}${j.capitala ? " și Capitala" : ""}</a></h4>
+                <dl class="pn-sim-cifre">${cifre.map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`).join("")}</dl>
+                <div class="pn-judet-de">
+                    <p>Ca GAL-urile să aducă mai mulți bani:</p>
+                    <ul>${deFacut(j).map(x => `<li>${x}</li>`).join("")}</ul>
+                </div>
+                <a class="pn-sim-deschide" href="${href}">Județul, pas cu pas, pe hartă →</a>
+            </div>
+        </article>`;
+    }
+
+    function judeteRegiuni() {
+        const file = [["", "Toate regiunile"]].concat(D.regiuni.map(r => [String(r.c), r.n.replace(" (Metropola)", "")]));
+        $("#pn-file-regiuni").innerHTML = file.map(([c, n]) =>
+            `<button type="button" class="pn-fila" data-regiune="${c}" aria-pressed="${c === regiuneAleasa}">${esc(n)}</button>`).join("");
+        $("#pn-regiuni-judete").innerHTML = D.regiuni.filter(r => !regiuneAleasa || String(r.c) === regiuneAleasa).map(r => {
+            const ale = D.judete.filter(j => j.adr === r.c).sort((a, b) => a.n.localeCompare(b.n, "ro"));
+            const ret = D.retele.peRegiuni.find(x => x.c === r.c) || { faraCanal: 0 };
+            const gr = r.gal || { azi: 0, model: 0 };
+            return `<section class="pn-reg-grup" aria-labelledby="pn-reg-${r.c}">
+                <header class="pn-reg-cap">
+                    <h3 id="pn-reg-${r.c}"><a href="${legaturaRegiune(r)}">${esc(r.n)}</a></h3>
+                    <dl class="pn-reg-cifre">
+                        <div><dt>locuitori</dt><dd>${NF1.format(r.populatie / 1e6)} mil.</dd></div>
+                        <div><dt>UAT → unități</dt><dd>${NF.format(r.uat)} → <b>${NF.format(r.unitati)}</b></dd></div>
+                        <div><dt>economie pe an</dt><dd>${mil(r.economie)}</dd></div>
+                        <div><dt>fără canalizare</dt><dd>${NF.format(Math.round(ret.faraCanal / 1000))} mii</dd></div>
+                        <div><dt>GAL-uri</dt><dd>${NF.format(gr.azi)} → <b>${NF.format(gr.model)}</b></dd></div>
+                    </dl>
+                </header>
+                <div class="pn-judete-grila">${ale.map(cardJudet).join("")}</div>
+            </section>`;
+        }).join("");
+    }
+
+    function fileRegiuni() {
+        $("#pn-file-regiuni").addEventListener("click", e => {
+            const b = e.target.closest(".pn-fila");
+            if (!b) return;
+            regiuneAleasa = b.dataset.regiune;
+            judeteRegiuni();
+            const f = $(`#pn-file-regiuni .pn-fila[data-regiune="${regiuneAleasa}"]`);
+            if (f) f.focus();
+        });
+    }
+
     // ------------------------------------------------------------ pornire
     fetch("date/panou.json").then(r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -687,6 +811,9 @@
         graficCota();
         multipliRegiuni();
         variante();
+        galBani();
+        judeteRegiuni();
+        fileRegiuni();
         filtre();
         judete();
         $("#pn-subsol").insertAdjacentHTML("beforeend", ` Date generate la ${esc(D.generat)}.`);

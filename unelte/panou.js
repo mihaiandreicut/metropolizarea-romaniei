@@ -243,6 +243,64 @@ const plusvaloare = {
     }
 };
 
+// --- grupurile LEADER pe județe: azi și în model, și ce au de făcut ca să aducă mai mulți bani
+// LEADER 2023–2027: 500 mil. € din FEADR și 160,7 mil. € din FSE+ (MADR, prin Cotidianul Agricol, 28.06.2026)
+const LEADER_EURO = 660.7e6;
+const unitateUat = new Map();
+r.grupuri.forEach(g => g.membri.forEach(i => unitateUat.set(i, g)));
+const districtUnitate = new Map();
+(r.districte || []).forEach(d => d.unitati.forEach(u => districtUnitate.set(u, d.sediu)));
+const districtUat = i => { const g = unitateUat.get(i); return g ? districtUnitate.get(g.sediu) : undefined; };
+// LEADER acoperă comunele și orașele de cel mult 20.000 de locuitori (aceeași regulă ca microregiunile)
+const eligibil = i => date.uat[i].t === "comună" || pop(i) <= 20000;
+const inGal = i => gal.uat[date.uat[i].s] !== undefined;
+const laCapitala = i => !!(unitateUat.get(i) || {}).capitala;
+const toateUat = date.uat.map((u, i) => i);
+const euroPeLoc = LEADER_EURO / suma(toateUat.filter(i => inGal(i) && eligibil(i)));
+const galDupaId = new Map(gal.gal.map(g => [g.id, g]));
+judete.forEach(j => {
+    const uat = toateUat.filter(i => date.uat[i].j === j.c);
+    const ids = Array.from(new Set(uat.filter(inGal).map(i => gal.uat[date.uat[i].s])));
+    // pe dinafară: cele care nu sunt în niciun GAL și nici nu trec la Capitală
+    const afara = uat.filter(i => !inGal(i) && !laCapitala(i));
+    const micro = (r.districte || []).filter(d => date.uat[d.sediu].j === j.c).flatMap(d => d.microregiuni || []);
+    const fa = suma(uat.filter(i => !areRetea(i, "apa"))), fc = suma(uat.filter(i => !areRetea(i, "canal")));
+    j.gal = {
+        azi: ids.length,
+        pesteJudet: ids.filter(id => ((galDupaId.get(id) || {}).judete || []).length > 1).length,
+        // grupurile de azi ale căror UAT-uri din județ ajung în districte diferite
+        traverseaza: ids.filter(id => new Set(uat.filter(i => gal.uat[date.uat[i].s] === id).map(districtUat)
+            .filter(x => x !== undefined)).size > 1).length,
+        // doar comunele și orașele mici: municipiile mari nu intră în LEADER, au strategia lor urbană
+        uatAfara: afara.filter(eligibil).length,
+        popAfara: suma(afara.filter(eligibil)),
+        laCapitala: uat.filter(i => inGal(i) && laCapitala(i)).length,
+        model: micro.length,
+        inBanda: micro.filter(m => m.inBanda).length,
+        // banii LEADER pe 2023–2027, la aceeași sumă pe locuitor eligibil ca media de azi
+        euroAzi: Math.round(suma(uat.filter(i => inGal(i) && eligibil(i))) * euroPeLoc),
+        euroModel: Math.round(micro.reduce((a, m) => a + m.popLeader, 0) * euroPeLoc)
+    };
+    j.retele = { faraApa: fa, faraCanal: fc, cost: Math.round(fa * S.apa * S.curs + fc * S.canalizare * S.curs) };
+});
+plusvaloare.gal.leaderEuro = LEADER_EURO;
+plusvaloare.gal.euroPeLoc = Math.round(euroPeLoc);
+plusvaloare.gal.uatAfara = toateUat.filter(i => !inGal(i) && !laCapitala(i) && eligibil(i)).length;
+plusvaloare.gal.euroModel = judete.reduce((a, j) => a + j.gal.euroModel, 0);
+plusvaloare.gal.popAfara = suma(toateUat.filter(i => !inGal(i) && !laCapitala(i) && eligibil(i)));
+// grupurile distincte (unul peste două județe se numără o dată) care ajung în districte diferite
+plusvaloare.gal.traverseaza = Array.from(new Set(toateUat.filter(inGal).map(i => gal.uat[date.uat[i].s])))
+    .filter(id => new Set(toateUat.filter(i => gal.uat[date.uat[i].s] === id).map(districtUat).filter(x => x !== undefined)).size > 1).length;
+regiuni.forEach(x => {
+    const ale = judete.filter(j => j.adr === x.c);
+    x.gal = {
+        azi: new Set(toateUat.filter(i => date.uat[i].adr === x.c && inGal(i)).map(i => gal.uat[date.uat[i].s])).size,
+        model: ale.reduce((a, j) => a + j.gal.model, 0),
+        uatAfara: ale.reduce((a, j) => a + j.gal.uatAfara, 0),
+        euroAzi: ale.reduce((a, j) => a + j.gal.euroAzi, 0)
+    };
+});
+
 // --- ipoteza biroului din sat: economia la primării pentru fiecare cotă, de la 0 la 50%
 const cote = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5].map(c => [c, Math.round(economiePrimarii(c))]);
 

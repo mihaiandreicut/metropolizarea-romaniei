@@ -4421,3 +4421,265 @@ body.harta-izolata .legenda-harta {
         font-size: 12px;
     }
 }
+
+/* ------------------------------------------------------------ județele, pe regiuni */
+.pn-gal-bani {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 18px 32px;
+    align-items: start;
+}
+
+.pn-pasi {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+}
+
+.pn-pasi li {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 12px;
+}
+
+.pn-pas-numar {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent-fundal);
+    color: var(--accent-text);
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.pn-pasi h4 {
+    margin: 4px 0 2px;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+}
+
+.pn-pasi p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-2);
+}
+
+.pn-pasi .pn-pas-cifra {
+    margin: 2px 0 4px;
+    color: var(--text-2);
+}
+
+.pn-pas-cifra strong {
+    font-size: 20px;
+    font-weight: 750;
+    color: var(--accent-text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+.pn-gal-bani .pn-grafic {
+    position: sticky;
+    top: 16px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--plan);
+}
+
+.pn-bare-stivuite li {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.pn-bare-stivuite .pn-m-bara {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 22px;
+    border-radius: 6px;
+}
+
+.pn-bare-stivuite .pn-m-bara span {
+    border-radius: 6px;
+}
+
+.pn-bare-stivuite .pn-bm-valoare b {
+    font-size: 16px;
+}
+
+/* filele regiunilor */
+.pn-file {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 10px;
+    margin-bottom: 6px;
+    scrollbar-width: thin;
+}
+
+.pn-fila {
+    flex: none;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--margine);
+    background: var(--panou);
+    color: var(--text-2);
+    cursor: pointer;
+}
+
+.pn-fila:hover,
+.pn-fila:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent-text);
+}
+
+.pn-fila[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.pn-reg-grup {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 28px;
+}
+
+.pn-reg-cap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding: 12px 0 10px;
+    border-bottom: 2px solid var(--text);
+}
+
+.pn-reg-cap h3 {
+    margin: 0;
+    font-size: 21px;
+    letter-spacing: -0.015em;
+}
+
+.pn-reg-cap h3 a {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.pn-reg-cap h3 a:hover {
+    color: var(--accent-text);
+    text-decoration: underline;
+}
+
+.pn-reg-cifre {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin: 0;
+}
+
+.pn-reg-cifre div {
+    display: grid;
+}
+
+.pn-reg-cifre dt {
+    font-size: 10.5px;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-3);
+}
+
+.pn-reg-cifre dd {
+    margin: 0;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pn-judete-grila {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.pn-judet-card .pn-sim-corp h4 a {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.pn-judet-card .pn-sim-corp h4 a:hover {
+    color: var(--accent-text);
+    text-decoration: underline;
+}
+
+.pn-judet-harta img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 480 / 340;
+    background: #fcfcfb;
+    border-bottom: 1px solid var(--linie);
+}
+
+.pn-sim-cifre dd small {
+    font-size: 12px;
+    color: var(--text-3);
+}
+
+.pn-judet-de {
+    margin-top: 2px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--accent-fundal);
+}
+
+.pn-judet-de p {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-text);
+}
+
+.pn-judet-de ul {
+    margin: 0;
+    padding-left: 16px;
+    display: grid;
+    gap: 4px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text);
+}
+
+@media (max-width: 1100px) {
+    .pn-judete-grila {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pn-gal-bani {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pn-gal-bani .pn-grafic {
+        position: static;
+    }
+}
+
+@media (max-width: 600px) {
+    .pn-judete-grila {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pn-reg-cifre {
+        gap: 6px 16px;
+    }
+}
+
+.pn-judete-regiuni,
+.pn-gal-bani > * {
+    min-width: 0;
+}

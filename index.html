@@ -71,6 +71,7 @@
         <span class="pn-simulari-eticheta">Simulări</span>
         <div class="pn-simulari-lista">
             <a class="pn-sim pn-sim-plus" href="#plusvaloare"><span class="pn-sim-icon" aria-hidden="true">★</span>Plusvaloarea</a>
+            <a class="pn-sim pn-sim-plus" href="#judete"><span class="pn-sim-icon" aria-hidden="true">▦</span>Județele și GAL-urile</a>
             <span class="pn-sim-despartitor" aria-hidden="true"></span>
             <a class="pn-sim" href="harta.html#judet=8"><span class="pn-sim-icon" aria-hidden="true">◧</span>Pe un județ</a>
             <a class="pn-sim" href="harta.html#regiune=7"><span class="pn-sim-icon" aria-hidden="true">◫</span>Pe o regiune</a>
@@ -273,10 +274,29 @@
         <header class="pn-zona" id="judete">
             <span class="pn-zona-numar">4</span>
             <div>
-                <h2>Datele pe județe</h2>
-                <p>Toate cele 41 de județe; Bucureștiul intră în unitatea Capitalei, la Ilfov</p>
+                <h2>Județele, pe regiuni</h2>
+                <p>Fiecare județ cu harta lui (unitățile propuse, cu granițele districtelor îngroșate), cifrele lui și grupurile LEADER, azi și în model.
+                    Bucureștiul intră în unitatea Capitalei, la Ilfov</p>
             </div>
         </header>
+
+        <section class="pn-card" aria-labelledby="pn-gal-bani-titlu">
+            <header class="pn-card-cap">
+                <h3 id="pn-gal-bani-titlu">Cum aduc GAL-urile tot mai mulți bani</h3>
+                <p>Cinci pași, de la toată țara acoperită la cofinanțarea din economie; alături, banii LEADER față de economia unui singur an</p>
+            </header>
+            <div class="pn-gal-bani">
+                <ol class="pn-pasi" id="pn-gal-pasi"></ol>
+                <div id="pn-gal-grafic" class="pn-grafic"></div>
+            </div>
+        </section>
+
+        <section class="pn-judete-regiuni" aria-label="Județele, pe regiuni">
+            <div class="pn-file" role="group" aria-label="Alege regiunea" id="pn-file-regiuni"></div>
+            <div id="pn-regiuni-judete"></div>
+        </section>
+
+        <h3 class="pn-subzona">Toate județele, în tabel</h3>
 
         <section class="pn-card" aria-label="Tabelul județelor">
             <header class="pn-card-cap pn-card-cap-rand">
